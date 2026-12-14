@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L’isola maledetta</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#123c4a;color:#fff6df;font-family:Georgia,serif}
+canvas{display:block;touch-action:none}
+button{font:700 18px Georgia,serif;background:#f2c14e;color:#1b1206;border:2px solid #1b1206;border-radius:10px;min-width:56px;min-height:52px;padding:8px 14px;touch-action:none;user-select:none}
+button:focus-visible{outline:4px solid #fff}
+#hud,#msg{position:fixed;left:8px;right:8px;background:#10242be6;border-radius:10px;padding:8px 12px}
+#hud{top:8px}
+#msg{bottom:140px;text-align:center}
+#pad{position:fixed;left:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,60px);gap:6px}
+#act{position:fixed;right:8px;bottom:8px}
+#info{position:fixed;right:8px;top:92px;min-height:40px;font-size:15px}
+.box{position:fixed;inset:12px;margin:auto;max-width:460px;height:fit-content;max-height:90%;overflow:auto;background:#10242b;border:2px solid #f2c14e;border-radius:14px;padding:18px;line-height:1.45}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="hud" role="status"></div>
+<button id="info">Info e privacy</button>
+<div id="msg" aria-live="polite">Apri i forzieri e porta 100 monete alla barca.</div>
+<div id="pad">
+  <span></span><button data-k="up" aria-label="Avanti">▲</button><span></span>
+  <button data-k="left" aria-label="Gira a sinistra">◀</button>
+  <button data-k="down" aria-label="Indietro">▼</button>
+  <button data-k="right" aria-label="Gira a destra">▶</button>
+</div>
+<button id="act">Apri (E)</button>
+<div class="box" id="panel" hidden role="dialog" aria-label="Informazioni">
+  <p><b>Comandi:</b> frecce o WASD per muoverti, E per aprire.</p>
+  <p><b>Privacy:</b> il gioco non raccoglie dati e non usa cookie. La libreria 3D arriva da cdnjs e la pagina è ospitata da GitHub Pages: questi servizi ricevono i dati tecnici della connessione, come l’indirizzo IP.</p>
+  <p><b>Condizioni:</b> gioco gratuito, fornito così com’è. Le monete sono finte: nessun acquisto e nessun premio in denaro.</p>
+  <p><b>Licenze:</b> Three.js (licenza MIT). Grafica creata con forme semplici.</p>
+  <button id="close">Chiudi</button>
+</div>
+<div class="box" id="win" hidden role="dialog" aria-label="Vittoria">
+  <h2>Sei salpato col tesoro!</h2>
+  <button id="again">Gioca ancora</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8fd3e8);
+scene.fog=new THREE.Fog(0x8fd3e8,40,110);
+const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,200);
+const ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ren.setSize(innerWidth,innerHeight);
+document.body.prepend(ren.domElement);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b3a,0.9));
+const sun=new THREE.DirectionalLight(0xfff1c9,0.6);sun.position.set(10,20,5);scene.add(sun);
+
+function mesh(geo,color,x,y,z,parent=scene){
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color,flatShading:true}));
+  m.position.set(x,y,z);parent.add(m);return m;
+}
+const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+const C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s);
+
+mesh(C(150,150,1,32),0x1f7a99,0,-1.2,0);
+mesh(C(40,43,1,24),0xe8d08a,0,-0.6,0);
+mesh(C(30,32,0.2,20),0x5f9e4a,0,-0.02,0);
+for(let i=0;i<45;i++){
+  const a=Math.random()*6.28,r=10+Math.random()*27,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(z>24&&Math.abs(x)<10)continue;
+  mesh(C(0.25,0.4,3,6),0x7a5230,x,1.5,z);
+  mesh(new THREE.ConeGeometry(1.8,2.5,7),0x2f7d3b,x,3.8,z);
+}
+const boat=new THREE.Group();boat.position.set(0,0,37);scene.add(boat);
+mesh(B(5,1.2,2.4),0x8b4a2b,0,0.6,0,boat);
+mesh(C(0.12,0.12,5,6),0x4a2c17,0,3,0,boat);
+mesh(B(2.2,2,0.1),0xfff6df,1.2,3.8,0,boat);
+
+const player=new THREE.Group();scene.add(player);
+mesh(B(0.9,1.2,0.6),0xc8432f,0,1.1,0,player);
+mesh(B(0.7,0.7,0.7),0xf0c39a,0,2.1,0,player);
+mesh(B(1,0.3,1),0x1b1206,0,2.6,0,player);
+mesh(B(0.3,0.6,0.3),0x23395d,-0.25,0.3,0,player);
+mesh(B(0.3,0.6,0.3),0x23395d,0.25,0.3,0,player);
+
+const spots=[[-12,14],[15,10],[-22,-3],[5,-8],[23,-12],[-8,-24],[10,-27],[-25,17]];
+const chests=spots.map(([x,z])=>{
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  mesh(B(1.6,0.9,1),0x8a5a22,0,0.45,0,g);
+  const lid=mesh(B(1.7,0.35,1.1),0xf2c14e,0,1.05,0,g);
+  return {g,lid,open:false};
+});
+
+let coins,saved,opened,heading,won;
+const keys={};
+const risk=()=>Math.min(50,17+opened*3);
+function hud(){$('hud').textContent=`Monete con te: ${coins} | Sulla barca: ${saved}/100 | Rischio maledizione: ${risk()}%`}
+const say=t=>$('msg').textContent=t;
+function refill(){chests.forEach(c=>{c.open=false;c.lid.position.y=1.05;c.lid.rotation.x=0})}
+function home(){player.position.set(0,0,30);heading=Math.PI}
+function reset(){coins=saved=opened=0;won=false;$('win').hidden=true;refill();home();hud();say('Apri i forzieri e porta 100 monete alla barca.')}
+
+function openChest(){
+  if(won)return;
+  const c=chests.find(c=>!c.open&&c.g.position.distanceTo(player.position)<3);
+  if(!c)return say('Avvicinati a un forziere chiuso.');
+  const cursed=Math.random()*100<risk();
+  opened++;c.open=true;c.lid.position.y=1.5;c.lid.rotation.x=-0.9;
+  if(cursed){
+    say(`💀 Maledizione! Perdi ${coins} monete e torni alla barca.`);
+    coins=0;home();
+  }else{
+    const gain=10+Math.floor(Math.random()*4)*5;
+    coins+=gain;say(`Trovate ${gain} monete! Continui o torni alla barca?`);
+  }
+  if(chests.every(c=>c.open))refill();
+  hud();
+}
+
+const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+addEventListener('keydown',e=>{
+  if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}
+  if(e.code==='KeyE'&&!e.repeat)openChest();
+});
+addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.querySelectorAll('[data-k]').forEach(b=>{
+  const set=v=>()=>keys[b.dataset.k]=v;
+  b.onpointerdown=set(true);
+  b.onpointerup=b.onpointerleave=b.onpointercancel=set(false);
+  b.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')keys[b.dataset.k]=true};
+  b.onkeyup=b.onblur=set(false);
+});
+$('act').onclick=openChest;
+$('info').onclick=()=>$('panel').hidden=false;
+$('close').onclick=()=>$('panel').hidden=true;
+$('again').onclick=reset;
+
+const clock=new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(!won){
+    heading+=((keys.left?1:0)-(keys.right?1:0))*2.2*dt;
+    const step=((keys.up?1:0)-(keys.down?1:0))*9*dt;
+    player.position.x+=Math.sin(heading)*step;
+    player.position.z+=Math.cos(heading)*step;
+    const d=Math.hypot(player.position.x,player.position.z);
+    if(d>38){player.position.x*=38/d;player.position.z*=38/d}
+    if(coins&&player.position.distanceTo(boat.position)<8){
+      saved+=coins;coins=0;hud();say('Monete al sicuro sulla barca!');
+      if(saved>=100){won=true;$('win').hidden=false}
+    }
+  }
+  player.rotation.y=heading;
+  cam.position.set(player.position.x-Math.sin(heading)*9,6,player.position.z-Math.cos(heading)*9);
+  cam.lookAt(player.position.x,2,player.position.z);
+  ren.render(scene,cam);
+}
+reset();loop();
+</script>
+</body>
+</html>
