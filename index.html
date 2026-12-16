@@ -8,35 +8,55 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#123c4a;color:#fff6df;font-family:Georgia,serif}
 canvas{display:block;touch-action:none;cursor:grab}
-button{font:700 18px Georgia,serif;background:#f2c14e;color:#1b1206;border:2px solid #1b1206;border-radius:10px;min-width:56px;min-height:52px;padding:8px 14px;touch-action:none;user-select:none}
+button{font:700 18px Georgia,serif;background:linear-gradient(#ffd96b,#e8a92c);color:#1b1206;border:2px solid #1b1206;border-radius:12px;min-width:56px;min-height:52px;padding:8px 14px;touch-action:none;user-select:none;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.1)}
+button:active{transform:scale(.94)}
 button:focus-visible{outline:4px solid #fff}
-#hud,#msg{position:fixed;left:8px;right:8px;background:#10242be6;border-radius:10px;padding:8px 12px}
-#hud{top:8px}
-#msg{bottom:140px;text-align:center}
-#pad{position:fixed;left:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,60px);gap:6px}
-#act{position:fixed;right:8px;bottom:8px}
-#info{position:fixed;right:8px;top:92px;min-height:40px;font-size:15px}
-.box{position:fixed;inset:12px;margin:auto;max-width:460px;height:fit-content;max-height:90%;overflow:auto;background:#10242b;border:2px solid #f2c14e;border-radius:14px;padding:18px;line-height:1.45}
+.panel{position:fixed;background:#0d222ad9;border:2px solid #f2c14e55;border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px);box-shadow:0 6px 20px #0006}
+#obj{top:8px;left:8px;width:min(250px,52vw);font-size:15px}
+#obj h3{margin:0 0 6px;font-size:16px;color:#f2c14e}
+#obj ul{margin:0;padding:0;list-style:none}
+#obj li{margin:4px 0}
+#obj li.done{color:#8be28b;text-decoration:line-through}
+#hud{top:8px;right:8px;text-align:right;font-size:15px}
+#stats{white-space:pre-line;margin-bottom:8px}
+#info{min-height:38px;font-size:14px}
+#msg{left:50%;transform:translateX(-50%);bottom:16px;width:min(560px,calc(100vw - 16px));text-align:center}
+@keyframes pop{from{transform:translateX(-50%) scale(.92);opacity:.4}to{transform:translateX(-50%) scale(1);opacity:1}}
+#msg.pop{animation:pop .25s}
+#pad{position:fixed;left:8px;bottom:8px;display:none;grid-template-columns:repeat(3,60px);gap:6px}
+#act{position:fixed;right:8px;bottom:8px;display:none}
+body.touch #pad{display:grid}
+body.touch #act{display:block}
+body.touch #msg{bottom:140px}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ffd96b00;transform:scale(1.08)}0%,100%{box-shadow:0 0 0 0 #ffd96bcc}}
+#act.ready{animation:pulse 1s infinite}
+#flash{position:fixed;inset:0;background:#c01010;opacity:0;pointer-events:none;transition:opacity .8s}
+.box{position:fixed;inset:12px;margin:auto;max-width:460px;height:fit-content;max-height:90%;overflow:auto;background:#10242bf2;border:2px solid #f2c14e;border-radius:16px;padding:20px;line-height:1.45;box-shadow:0 10px 40px #000a}
 [hidden]{display:none}
 </style>
 </head>
 <body>
-<div id="hud" role="status"></div>
-<button id="info">Info e privacy</button>
-<div id="msg" aria-live="polite">Clicca sulla scena per usare il mouse. Porta 100 monete alla barca.</div>
+<div id="obj" class="panel"><h3>Obiettivi</h3><ul id="list"></ul></div>
+<div id="hud" class="panel" role="status"><div id="stats"></div><button id="info">Info e privacy</button></div>
+<div id="msg" class="panel" aria-live="polite"></div>
 <div id="pad">
   <span></span><button data-k="up" aria-label="Avanti">▲</button><span></span>
   <button data-k="left" aria-label="Gira a sinistra">◀</button>
   <button data-k="down" aria-label="Indietro">▼</button>
   <button data-k="right" aria-label="Gira a destra">▶</button>
 </div>
-<button id="act">Apri (E)</button>
+<button id="act">Apri</button>
+<div id="flash"></div>
+<div class="box" id="tut" hidden role="dialog" aria-label="Tutorial">
+  <h2 id="tt"></h2><p id="tp"></p>
+  <button id="tn">Avanti</button> <button id="ts">Salta</button>
+</div>
 <div class="box" id="panel" hidden role="dialog" aria-label="Informazioni">
-  <p><b>Comandi:</b> clicca sulla scena e muovi il mouse per guardarti intorno (Esc per liberare il mouse). W/S o frecce su e giù per muoverti, A/D per spostarti di lato, frecce sinistra e destra per girare, E per aprire. Sul telefono usa i pulsanti, oppure trascina il dito sulla scena.</p>
   <p><b>Privacy:</b> il gioco non raccoglie dati e non usa cookie. La libreria 3D arriva da cdnjs e la pagina è ospitata da GitHub Pages: questi servizi ricevono i dati tecnici della connessione, come l’indirizzo IP.</p>
   <p><b>Condizioni:</b> gioco gratuito, fornito così com’è. Le monete sono finte: nessun acquisto e nessun premio in denaro.</p>
   <p><b>Licenze:</b> Three.js (licenza MIT). Grafica creata con forme semplici.</p>
-  <button id="close">Chiudi</button>
+  <button id="again2">Rivedi il tutorial</button> <button id="close">Chiudi</button>
 </div>
 <div class="box" id="win" hidden role="dialog" aria-label="Vittoria">
   <h2>Sei salpato col tesoro!</h2>
@@ -45,92 +65,171 @@ button:focus-visible{outline:4px solid #fff}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+let touch=false;
+function setTouch(v){touch=v;document.body.className=v?'touch':'desktop';$('act').textContent='Apri'}
+setTouch(matchMedia('(pointer:coarse)').matches);
+addEventListener('touchstart',()=>{if(!touch)setTouch(true)},{once:true,passive:true});
+
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8fd3e8);
-scene.fog=new THREE.Fog(0x8fd3e8,40,110);
-const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,200);
+scene.fog=new THREE.Fog(0x8fd3e8,45,120);
+const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,250);
 const ren=new THREE.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,2));
 ren.setSize(innerWidth,innerHeight);
+ren.shadowMap.enabled=true;
 document.body.prepend(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b3a,0.9));
-const sun=new THREE.DirectionalLight(0xfff1c9,0.6);sun.position.set(10,20,5);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b3a,0.85));
+const sun=new THREE.DirectionalLight(0xfff1c9,0.7);
+sun.position.set(25,40,15);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:1,far:120});
+scene.add(sun);
 
 function mesh(geo,color,x,y,z,parent=scene){
   const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color,flatShading:true}));
-  m.position.set(x,y,z);parent.add(m);return m;
+  m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
 }
 const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 const C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s);
+const grp=(x,y,z,p=scene)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
 
-mesh(C(150,150,1,32),0x1f7a99,0,-1.2,0);
+/* Acqua con onde */
+const waterGeo=new THREE.PlaneGeometry(260,260,44,44);
+const water=new THREE.Mesh(waterGeo,new THREE.MeshLambertMaterial({color:0x1f8fb3,transparent:true,opacity:0.93,flatShading:true}));
+water.rotation.x=-Math.PI/2;water.position.y=-0.5;water.receiveShadow=true;scene.add(water);
+const foam=new THREE.Mesh(new THREE.RingGeometry(41,43.5,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,side:THREE.DoubleSide}));
+foam.rotation.x=-Math.PI/2;foam.position.y=-0.15;scene.add(foam);
 mesh(C(40,43,1,24),0xe8d08a,0,-0.6,0);
 mesh(C(30,32,0.2,20),0x5f9e4a,0,-0.02,0);
 
+/* Cielo: sole e nuvole */
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(7,16,12),new THREE.MeshBasicMaterial({color:0xfff2a8,fog:false}));
+sunBall.position.set(110,70,60);scene.add(sunBall);
+const clouds=[];
+for(let i=0;i<7;i++){
+  const c=grp(-90+i*30,28+Math.random()*10,-60+Math.random()*120);
+  for(let k=0;k<3;k++){
+    const s=new THREE.Mesh(new THREE.SphereGeometry(4+Math.random()*3,8,6),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));
+    s.position.set(k*5-5,Math.random()*2,Math.random()*3);s.scale.y=0.55;c.add(s);
+  }
+  clouds.push(c);
+}
+
+/* Palme, rocce, forzieri */
 const spots=[[-12,14],[15,10],[-22,-3],[5,-8],[23,-12],[-8,-24],[10,-27],[-25,17]];
-const obstacles=[];
-for(let i=0;i<45;i++){
+const obstacles=[],palms=[];
+for(let i=0;i<40;i++){
   const a=Math.random()*6.28,r=10+Math.random()*27,x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(z>24&&Math.abs(x)<10)continue;
   if(spots.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<3))continue;
-  mesh(C(0.25,0.4,3,6),0x7a5230,x,1.5,z);
-  mesh(new THREE.ConeGeometry(1.8,2.5,7),0x2f7d3b,x,3.8,z);
+  const g=grp(x,0,z);
+  mesh(C(0.22,0.38,3.6,6),0x7a5230,0,1.8,0,g);
+  const crown=grp(0,3.7,0,g);
+  for(let k=0;k<7;k++){
+    const p=grp(0,0,0,crown);p.rotation.order='YXZ';p.rotation.y=k*0.9;p.rotation.x=0.5;
+    mesh(B(0.55,0.08,2.3),k%2?0x2f7d3b:0x3f9a4a,0,0,1.15,p);
+  }
+  mesh(new THREE.SphereGeometry(0.22,6,5),0x5a3a1c,0.25,-0.2,0.2,crown);
+  palms.push({crown,ph:Math.random()*6});
   obstacles.push({x,z,r:0.7});
 }
-const boat=new THREE.Group();scene.add(boat);
+for(let i=0;i<8;i++){
+  const a=Math.random()*6.28,r=14+Math.random()*22,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(z>24&&Math.abs(x)<10)continue;
+  if(spots.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<3))continue;
+  const s=0.6+Math.random()*0.7;
+  const m=mesh(new THREE.DodecahedronGeometry(s,0),0x8a8f94,x,s*0.5,z);m.rotation.y=Math.random()*3;
+  obstacles.push({x,z,r:s});
+}
+const chests=spots.map(([x,z])=>{
+  const g=grp(x,0,z);
+  mesh(B(1.6,0.9,1),0x8a5a22,0,0.45,0,g);
+  mesh(B(1.7,0.15,1.1),0x5b3a14,0,0.2,0,g);
+  const pivot=grp(0,0.9,-0.5,g);
+  mesh(B(1.7,0.35,1.1),0xf2c14e,0,0.17,0.5,pivot);
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(0.3),new THREE.MeshBasicMaterial({color:0xffe066}));
+  star.position.y=2.4;g.add(star);
+  obstacles.push({x,z,r:1.1});
+  return {g,pivot,star,open:false};
+});
+
+/* Barca e giocatore */
+const boat=grp(0,0,37);
 mesh(B(5,1.2,2.4),0x8b4a2b,0,0.6,0,boat);
 mesh(C(0.12,0.12,5,6),0x4a2c17,0,3,0,boat);
 mesh(B(2.2,2,0.1),0xfff6df,1.2,3.8,0,boat);
-
-const player=new THREE.Group();scene.add(player);
+const player=grp(0,0,0);
 mesh(B(0.9,1.2,0.6),0xc8432f,0,1.1,0,player);
 mesh(B(0.7,0.7,0.7),0xf0c39a,0,2.1,0,player);
 mesh(B(1,0.3,1),0x1b1206,0,2.6,0,player);
-mesh(B(0.3,0.6,0.3),0x23395d,-0.25,0.3,0,player);
-mesh(B(0.3,0.6,0.3),0x23395d,0.25,0.3,0,player);
+const limb=(x,y,len,col)=>{const p=grp(x,y,0,player);mesh(B(0.28,len,0.3),col,0,-len/2,0,p);return p};
+const legL=limb(-0.25,0.6,0.6,0x23395d),legR=limb(0.25,0.6,0.6,0x23395d);
+const armL=limb(-0.62,1.65,0.9,0xf0c39a),armR=limb(0.62,1.65,0.9,0xf0c39a);
 
-const chests=spots.map(([x,z])=>{
-  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
-  mesh(B(1.6,0.9,1),0x8a5a22,0,0.45,0,g);
-  const pivot=new THREE.Group();pivot.position.set(0,0.9,-0.5);g.add(pivot);
-  mesh(B(1.7,0.35,1.1),0xf2c14e,0,0.17,0.5,pivot);
-  obstacles.push({x,z,r:1.1});
-  return {g,pivot,open:false};
-});
+/* Particelle di monete */
+const parts=[];
+function burst(x,y,z,n){
+  for(let i=0;i<n;i++){
+    const m=mesh(C(0.18,0.18,0.06,8),0xffd23f,x,y,z);
+    parts.push({m,vx:(Math.random()-.5)*7,vy:5+Math.random()*5,vz:(Math.random()-.5)*7,life:1.2});
+  }
+}
 
-let coins,saved,opened,heading,won,sailT;
+/* Stato di gioco */
+let coins,saved,opened,heading,won,sailT,shake=0,snap=true,paused=true;
 let camAngle=0.45,prevKey=null,t=0;
 const keys={};
 const risk=()=>Math.min(50,17+opened*3);
-function hud(){$('hud').textContent=`Monete con te: ${coins} | Sulla barca: ${saved}/100 | Rischio maledizione: ${risk()}%`}
-const say=s=>$('msg').textContent=s;
+function hud(){
+  $('stats').textContent=`🪙 Con te: ${coins}\n⛵ Sulla barca: ${saved}/100\n⚠️ Rischio: ${risk()}%`;
+  const o=[[opened>=3,`Apri 3 forzieri (${Math.min(opened,3)}/3)`],[saved>0,'Metti in salvo le prime monete'],[saved>=100,`Porta 100 monete alla barca (${Math.min(saved,100)}/100)`]];
+  $('list').innerHTML=o.map(([d,s])=>`<li class="${d?'done':''}">${d?'✔':'☐'} ${s}</li>`).join('');
+}
+function say(s){const m=$('msg');m.textContent=s;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
 function refill(){chests.forEach(c=>c.open=false)}
-function home(){player.position.set(0,0,30);heading=Math.PI}
+function home(){player.position.set(0,0,30);heading=Math.PI;snap=true}
 function reset(){
   coins=saved=opened=0;won=false;sailT=0;prevKey=null;
   boat.position.set(0,0,37);
   $('win').hidden=true;refill();home();hud();
-  say('Clicca sulla scena per usare il mouse. Porta 100 monete alla barca.');
+  say(touch?'Trascina il dito sulla scena per guardarti intorno.':'Clicca sulla scena per usare il mouse.');
 }
 const nearChest=()=>chests.find(c=>!c.open&&c.g.position.distanceTo(player.position)<3);
 
 function openChest(){
-  if(won)return;
+  if(won||paused)return;
   const c=nearChest();
   if(!c)return say('Avvicinati a un forziere chiuso.');
   const cursed=Math.random()*100<risk();
   opened++;c.open=true;
   if(cursed){
     say(`💀 Maledizione! Perdi ${coins} monete e torni alla barca.`);
-    coins=0;home();
+    coins=0;home();shake=0.8;
+    $('flash').style.transition='none';$('flash').style.opacity=0.55;
+    requestAnimationFrame(()=>{$('flash').style.transition='opacity .8s';$('flash').style.opacity=0});
   }else{
     const gain=10+Math.floor(Math.random()*4)*5;
     coins+=gain;say(`Trovate ${gain} monete! Continui o torni alla barca?`);
+    burst(c.g.position.x,1.4,c.g.position.z,12);
   }
   if(chests.every(c=>c.open))setTimeout(refill,1500);
   hud();
 }
+
+/* Tutorial */
+const steps=()=>[
+  ['Benvenuto sull’isola!',touch?'Muoviti con le frecce a schermo e trascina il dito sulla scena per guardarti intorno.':'Muoviti con W A S D o le frecce. Clicca sulla scena e muovi il mouse per guardarti intorno (Esc per liberarlo).'],
+  ['I forzieri',`Avvicinati a un forziere con la stella dorata e ${touch?'tocca Apri':'premi E'}. Dentro ci sono monete, ma ogni tesoro aperto rende la maledizione più probabile.`],
+  ['La barca','Con la maledizione perdi le monete che hai con te e torni al punto di partenza. Portale alla barca per metterle in salvo: te ne servono 100 per vincere.']
+];
+let ts=0;
+function tutShow(){const [a,b]=steps()[ts];$('tt').textContent=a;$('tp').textContent=b;$('tn').textContent=ts===2?'Gioca':'Avanti';$('tut').hidden=false;paused=true}
+function tutEnd(){$('tut').hidden=true;paused=false}
+function tutStart(){ts=0;tutShow()}
+$('tn').onclick=()=>{ts<2?(ts++,tutShow()):tutEnd()};
+$('ts').onclick=tutEnd;
 
 const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'strafeL',KeyD:'strafeR'};
 addEventListener('keydown',e=>{
@@ -153,7 +252,7 @@ function look(dx,dy){
   camAngle=Math.max(0.05,Math.min(1.2,camAngle+dy*0.0025));
 }
 canvas.addEventListener('click',()=>{
-  if(!won&&matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();
+  if(!won&&!paused&&!touch&&canvas.requestPointerLock)canvas.requestPointerLock();
 });
 document.addEventListener('mousemove',e=>{
   if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);
@@ -169,15 +268,17 @@ canvas.addEventListener('pointercancel',()=>drag=null);
 $('act').onclick=openChest;
 $('info').onclick=()=>{document.exitPointerLock&&document.exitPointerLock();$('panel').hidden=false};
 $('close').onclick=()=>$('panel').hidden=true;
+$('again2').onclick=()=>{$('panel').hidden=true;tutStart()};
 $('again').onclick=reset;
 
 const clock=new THREE.Clock();
+const camTarget=new THREE.Vector3();
 function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),0.05);
   t+=dt;
   let moving=false;
-  if(!won){
+  if(!won&&!paused){
     heading+=((keys.left?1:0)-(keys.right?1:0))*2.2*dt;
     const fwd=((keys.up?1:0)-(keys.down?1:0))*9*dt;
     const side=((keys.strafeL?1:0)-(keys.strafeR?1:0))*9*dt;
@@ -194,30 +295,53 @@ function loop(){
     const bd=player.position.distanceTo(boat.position);
     if(coins&&bd<8){
       saved+=coins;coins=0;hud();say('Monete al sicuro sulla barca!');
-      if(saved>=100){won=true;sailT=0;document.exitPointerLock&&document.exitPointerLock()}
+      burst(boat.position.x,2,boat.position.z,14);
+      if(saved>=100){won=true;sailT=0;burst(player.position.x,2,player.position.z,30);document.exitPointerLock&&document.exitPointerLock()}
     }
     let key=null;
     if(nearChest())key='chest';
     else if(coins&&bd<16)key='boat';
-    if(key&&key!==prevKey)say(key==='chest'?'Premi E (o tocca Apri) per aprire il forziere':'Vai alla barca per mettere al sicuro le monete');
+    if(key&&key!==prevKey)say(key==='chest'?`Premi ${touch?'Apri':'E'} per aprire il forziere`:'Vai alla barca per mettere al sicuro le monete');
     prevKey=key;
-  }else{
+    $('act').classList.toggle('ready',key==='chest');
+  }else if(won){
     sailT+=dt;
     boat.position.z+=5*dt;
     if(sailT>2.5&&$('win').hidden)$('win').hidden=false;
   }
-  chests.forEach(c=>{c.pivot.rotation.x+=((c.open?-1.2:0)-c.pivot.rotation.x)*Math.min(1,dt*8)});
+  /* Animazioni */
+  chests.forEach((c,i)=>{
+    c.pivot.rotation.x+=((c.open?-1.2:0)-c.pivot.rotation.x)*Math.min(1,dt*8);
+    c.star.visible=!c.open;c.star.rotation.y=t*2;c.star.position.y=2.4+Math.sin(t*3+i)*0.2;
+  });
+  palms.forEach(p=>{p.crown.rotation.z=Math.sin(t*1.2+p.ph)*0.05;p.crown.rotation.x=Math.cos(t+p.ph)*0.03});
+  clouds.forEach(c=>{c.position.x+=dt*1.5;if(c.position.x>110)c.position.x=-110});
+  const pos=waterGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*0.15+t)*0.25+Math.cos(y*0.17+t*1.3)*0.2)}
+  pos.needsUpdate=true;
+  foam.material.opacity=0.35+Math.sin(t*2)*0.15;foam.scale.setScalar(1+Math.sin(t*1.5)*0.012);
   boat.position.y=Math.sin(t*1.5)*0.15;
-  boat.rotation.z=Math.sin(t*1.2)*0.05;
-  boat.rotation.x=Math.sin(t*0.9)*0.03;
+  boat.rotation.z=Math.sin(t*1.2)*0.05;boat.rotation.x=Math.sin(t*0.9)*0.03;
+  const sw=moving?Math.sin(t*10)*0.8:0;
+  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw;armR.rotation.x=sw;
   player.position.y=moving?Math.abs(Math.sin(t*10))*0.12:0;
   player.rotation.y=heading;
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.life-=dt;p.vy-=15*dt;
+    p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;
+    p.m.rotation.x+=dt*8;p.m.scale.setScalar(Math.max(0.01,p.life/1.2));
+    if(p.life<=0){scene.remove(p.m);parts.splice(i,1)}
+  }
+  /* Camera morbida con scossa */
   const h=9*Math.cos(camAngle);
-  cam.position.set(player.position.x-Math.sin(heading)*h,2+9*Math.sin(camAngle),player.position.z-Math.cos(heading)*h);
+  camTarget.set(player.position.x-Math.sin(heading)*h,2+9*Math.sin(camAngle),player.position.z-Math.cos(heading)*h);
+  if(snap){cam.position.copy(camTarget);snap=false}else cam.position.lerp(camTarget,Math.min(1,dt*10));
+  shake=Math.max(0,shake-dt);
+  cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;
   cam.lookAt(player.position.x,2,player.position.z);
   ren.render(scene,cam);
 }
-reset();loop();
+reset();tutStart();loop();
 </script>
 </body>
 </html>
