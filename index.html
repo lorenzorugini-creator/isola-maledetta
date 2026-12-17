@@ -63,6 +63,7 @@ body.touch #msg{bottom:140px}
   <p><b>Privacy:</b> il gioco non raccoglie dati e non usa cookie. La libreria 3D arriva da cdnjs, il caricatore dei modelli da jsDelivr e la pagina è ospitata da GitHub Pages: questi servizi ricevono i dati tecnici della connessione, come l’indirizzo IP.</p>
   <p><b>Condizioni:</b> gioco gratuito, fornito così com’è. Le monete sono finte: nessun acquisto e nessun premio in denaro.</p>
   <p><b>Licenze:</b> Three.js (licenza MIT). Il modello del forziere è opera dell’autore del gioco; suoni generati dal codice.</p>
+  <p id="dbg">Modello 3D: in attesa…</p>
   <button id="again2">Rivedi il tutorial</button><button id="close">Chiudi</button>
 </div>
 <div class="box" id="win" hidden role="dialog" aria-label="Vittoria">
@@ -251,10 +252,14 @@ function randomize(){
   chests.forEach((c,i)=>place(c,ty[i],sp[i][0],sp[i][1]));
 }
 place(relic,'r',0,-30);
-if(THREE.GLTFLoader)new THREE.GLTFLoader().load('tesoro.glb',gltf=>{
-  const sand=gltf.scene.getObjectByName('Sabbia');if(sand)sand.removeFromParent();
-  chestGLTF=gltf;[...chests,relic].forEach(attachModel);
-},undefined,()=>{});
+const dbg=t=>$('dbg').textContent='Modello 3D: '+t;
+if(!THREE.GLTFLoader)dbg('caricatore non disponibile (jsDelivr bloccato?)');
+else new THREE.GLTFLoader().load('tesoro.glb',gltf=>{
+  try{
+    const sand=gltf.scene.getObjectByName('Sabbia');if(sand)sand.removeFromParent();
+    chestGLTF=gltf;[...chests,relic].forEach(attachModel);dbg('caricato ✔');
+  }catch(e){dbg('errore nel modello: '+e.message)}
+},undefined,e=>dbg('file tesoro.glb non trovato o non leggibile'));
 
 /* Barca e giocatore */
 const boat=grp(0,0,37);
