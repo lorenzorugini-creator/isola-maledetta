@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#123c4a;color:#fff6df;font-family:Georgia,serif}
 canvas{display:block;touch-action:none;cursor:grab}
-button{font:700 18px Georgia,serif;background:linear-gradient(#ffd96b,#e8a92c);color:#1b1206;border:2px solid #1b1206;border-radius:12px;min-width:56px;min-height:52px;padding:8px 14px;touch-action:none;user-select:none;transition:transform .12s,filter .12s}
+button{font:700 18px Georgia,serif;background:linear-gradient(#ffd96b,#e8a92c);color:#1b1206;border:2px solid #1b1206;border-radius:12px;min-width:56px;min-height:52px;padding:8px 14px;margin:3px;touch-action:none;user-select:none;transition:transform .12s,filter .12s}
 button:hover{filter:brightness(1.1)}
 button:active{transform:scale(.94)}
 button:focus-visible{outline:4px solid #fff}
@@ -19,8 +19,8 @@ button:focus-visible{outline:4px solid #fff}
 #obj li{margin:4px 0}
 #obj li.done{color:#8be28b;text-decoration:line-through}
 #hud{top:8px;right:8px;text-align:right;font-size:15px}
-#stats{white-space:pre-line;margin-bottom:8px}
-#info{min-height:38px;font-size:14px}
+#stats{white-space:pre-line;margin-bottom:6px}
+#menu{min-height:38px;font-size:14px}
 #msg{left:50%;transform:translateX(-50%);bottom:16px;width:min(560px,calc(100vw - 16px));text-align:center}
 @keyframes pop{from{transform:translateX(-50%) scale(.92);opacity:.4}to{transform:translateX(-50%) scale(1);opacity:1}}
 #msg.pop{animation:pop .25s}
@@ -31,14 +31,16 @@ body.touch #act{display:block}
 body.touch #msg{bottom:140px}
 @keyframes pulse{50%{box-shadow:0 0 0 12px #ffd96b00;transform:scale(1.08)}0%,100%{box-shadow:0 0 0 0 #ffd96bcc}}
 #act.ready{animation:pulse 1s infinite}
-#flash{position:fixed;inset:0;background:#c01010;opacity:0;pointer-events:none;transition:opacity .8s}
+#flash,#vig{position:fixed;inset:0;pointer-events:none}
+#flash{background:#c01010;opacity:0;transition:opacity .8s}
+#vig{background:radial-gradient(transparent 35%,#1a0010f0 100%);opacity:0}
 .box{position:fixed;inset:12px;margin:auto;max-width:460px;height:fit-content;max-height:90%;overflow:auto;background:#10242bf2;border:2px solid #f2c14e;border-radius:16px;padding:20px;line-height:1.45;box-shadow:0 10px 40px #000a}
 [hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="obj" class="panel"><h3>Obiettivi</h3><ul id="list"></ul></div>
-<div id="hud" class="panel" role="status"><div id="stats"></div><button id="info">Info e privacy</button></div>
+<div id="hud" class="panel" role="status"><div id="stats"></div><button id="menu">☰ Menu</button></div>
 <div id="msg" class="panel" aria-live="polite"></div>
 <div id="pad">
   <span></span><button data-k="up" aria-label="Avanti">▲</button><span></span>
@@ -47,31 +49,77 @@ body.touch #msg{bottom:140px}
   <button data-k="right" aria-label="Gira a destra">▶</button>
 </div>
 <button id="act">Apri</button>
-<div id="flash"></div>
+<div id="vig"></div><div id="flash"></div>
 <div class="box" id="tut" hidden role="dialog" aria-label="Tutorial">
   <h2 id="tt"></h2><p id="tp"></p>
-  <button id="tn">Avanti</button> <button id="ts">Salta</button>
+  <button id="tn">Avanti</button><button id="ts">Salta</button>
+</div>
+<div class="box" id="pause" hidden role="dialog" aria-label="Pausa">
+  <h2>Pausa</h2>
+  <button id="pr">Riprendi</button><button id="pm">Suoni: sì</button><button id="pi">Info</button><button id="pn">Ricomincia</button>
 </div>
 <div class="box" id="panel" hidden role="dialog" aria-label="Informazioni">
-  <p><b>Privacy:</b> il gioco non raccoglie dati e non usa cookie. La libreria 3D arriva da cdnjs e la pagina è ospitata da GitHub Pages: questi servizi ricevono i dati tecnici della connessione, come l’indirizzo IP.</p>
+  <p><b>Comandi:</b> W A S D o frecce per muoverti, mouse per guardarti intorno, E per aprire, Esc per la pausa. Sul telefono: frecce a schermo, trascina il dito per guardarti intorno.</p>
+  <p><b>Privacy:</b> il gioco non raccoglie dati e non usa cookie. La libreria 3D arriva da cdnjs, il caricatore dei modelli da jsDelivr e la pagina è ospitata da GitHub Pages: questi servizi ricevono i dati tecnici della connessione, come l’indirizzo IP.</p>
   <p><b>Condizioni:</b> gioco gratuito, fornito così com’è. Le monete sono finte: nessun acquisto e nessun premio in denaro.</p>
-  <p><b>Licenze:</b> Three.js (licenza MIT). Grafica creata con forme semplici.</p>
-  <button id="again2">Rivedi il tutorial</button> <button id="close">Chiudi</button>
+  <p><b>Licenze:</b> Three.js (licenza MIT). Il modello del forziere è opera dell’autore del gioco; suoni generati dal codice.</p>
+  <button id="again2">Rivedi il tutorial</button><button id="close">Chiudi</button>
 </div>
 <div class="box" id="win" hidden role="dialog" aria-label="Vittoria">
-  <h2>Sei salpato col tesoro!</h2>
+  <h2>Sei salpato col Tesoro Maledetto!</h2>
+  <p>Hai incassato <span id="fin"></span> monete.</p>
   <button id="again">Gioca ancora</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let touch=false;
-function setTouch(v){touch=v;document.body.className=v?'touch':'desktop';$('act').textContent='Apri'}
+function setTouch(v){touch=v;document.body.className=v?'touch':'desktop'}
 setTouch(matchMedia('(pointer:coarse)').matches);
 addEventListener('touchstart',()=>{if(!touch)setTouch(true)},{once:true,passive:true});
 
+/* Suoni generati dal codice */
+let AC,master,d1,d2,nbuf,muted=false;
+function audioInit(){
+  if(AC){AC.resume&&AC.resume();return}
+  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=AC.createGain();master.gain.value=muted?0:0.5;master.connect(AC.destination);
+  nbuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+  const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const mk=(f,type,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(master);o.start();return o};
+  d1=mk(110,'triangle',0.06);d2=mk(165,'sine',0.05);
+  const w=AC.createBufferSource();w.buffer=nbuf;w.loop=true;
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=500;
+  const g=AC.createGain();g.gain.value=0.04;w.connect(f);f.connect(g);g.connect(master);w.start();
+}
+addEventListener('pointerdown',audioInit,{once:true});
+addEventListener('keydown',audioInit,{once:true});
+function noise(dur,vol,fr,type='lowpass'){
+  if(!AC)return;const s=AC.createBufferSource();s.buffer=nbuf;
+  const f=AC.createBiquadFilter();f.type=type;f.frequency.value=fr;
+  const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start();s.stop(AC.currentTime+dur);
+}
+function tone(f,dur,vol,type='sine',f2){
+  if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;
+  o.frequency.setValueAtTime(f,AC.currentTime);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+dur);
+  g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  o.connect(g);g.connect(master);o.start();o.stop(AC.currentTime+dur);
+}
+const sStep=()=>noise(0.06,0.15,600);
+const sOpen=()=>{noise(0.25,0.2,900);tone(220,0.3,0.15,'triangle',440)};
+const sCoin=()=>{tone(1200,0.15,0.12,'square',1800);setTimeout(()=>tone(1600,0.2,0.1,'square',2200),90)};
+const sCurse=()=>{tone(120,1.2,0.35,'sawtooth',30);noise(1,0.3,300)};
+const sDeposit=()=>{tone(660,0.3,0.2);setTimeout(()=>tone(990,0.5,0.2),150)};
+const sBeat=()=>tone(55,0.18,0.6,'sine',35);
+const sWhisper=()=>noise(0.9,0.1,2500,'bandpass');
+
+/* Scena */
+const dayBg=new THREE.Color(0x8fd3e8),darkBg=new THREE.Color(0x2b1d3a);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x8fd3e8);
+scene.background=dayBg.clone();
 scene.fog=new THREE.Fog(0x8fd3e8,45,120);
 const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,250);
 const ren=new THREE.WebGLRenderer({antialias:true});
@@ -80,7 +128,7 @@ ren.setSize(innerWidth,innerHeight);
 ren.shadowMap.enabled=true;
 document.body.prepend(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b3a,0.85));
+const hemi=new THREE.HemisphereLight(0xffffff,0x4a6b3a,0.85);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1c9,0.7);
 sun.position.set(25,40,15);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -95,7 +143,6 @@ const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 const C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s);
 const grp=(x,y,z,p=scene)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
 
-/* Acqua con onde */
 const waterGeo=new THREE.PlaneGeometry(260,260,44,44);
 const water=new THREE.Mesh(waterGeo,new THREE.MeshLambertMaterial({color:0x1f8fb3,transparent:true,opacity:0.93,flatShading:true}));
 water.rotation.x=-Math.PI/2;water.position.y=-0.5;water.receiveShadow=true;scene.add(water);
@@ -104,7 +151,6 @@ foam.rotation.x=-Math.PI/2;foam.position.y=-0.15;scene.add(foam);
 mesh(C(40,43,1,24),0xe8d08a,0,-0.6,0);
 mesh(C(30,32,0.2,20),0x5f9e4a,0,-0.02,0);
 
-/* Cielo: sole e nuvole */
 const sunBall=new THREE.Mesh(new THREE.SphereGeometry(7,16,12),new THREE.MeshBasicMaterial({color:0xfff2a8,fog:false}));
 sunBall.position.set(110,70,60);scene.add(sunBall);
 const clouds=[];
@@ -117,13 +163,19 @@ for(let i=0;i<7;i++){
   clouds.push(c);
 }
 
-/* Palme, rocce, forzieri */
-const spots=[[-12,14],[15,10],[-22,-3],[5,-8],[23,-12],[-8,-24],[10,-27],[-25,17]];
+/* Zone: giungla, rovine, grotta */
 const obstacles=[],palms=[];
-for(let i=0;i<40;i++){
-  const a=Math.random()*6.28,r=10+Math.random()*27,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(z>24&&Math.abs(x)<10)continue;
-  if(spots.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<3))continue;
+mesh(C(10,10,0.05,22),0x2a6030,20,0.05,-20);
+mesh(C(9,9,0.05,22),0x8a8f86,-24,0.05,-10);
+[[-28,-6],[-20,-6],[-28,-14],[-20,-14],[-24,-10]].forEach(([x,z],i)=>{
+  const h=1.8+i*0.5;mesh(B(0.9,h,0.9),0x9a9a94,x,h/2,z);obstacles.push({x,z,r:0.8});
+});
+const dome=mesh(new THREE.SphereGeometry(4,12,8,0,6.29,0,1.57),0x4a4a52,0,0,-36.5);
+mesh(B(2.4,2.6,0.6),0x050505,0,1.3,-32.6);
+obstacles.push({x:0,z:-36.5,r:4.2});
+const candidates=[[-12,14],[15,10],[-22,-3],[5,-8],[23,-12],[-8,-24],[10,-27],[-25,17],[26,8],[-18,26],[-26,-14],[18,-20],[-14,-10],[8,20],[-3,-16],[28,-2]];
+
+function addPalm(x,z){
   const g=grp(x,0,z);
   mesh(C(0.22,0.38,3.6,6),0x7a5230,0,1.8,0,g);
   const crown=grp(0,3.7,0,g);
@@ -132,28 +184,77 @@ for(let i=0;i<40;i++){
     mesh(B(0.55,0.08,2.3),k%2?0x2f7d3b:0x3f9a4a,0,0,1.15,p);
   }
   mesh(new THREE.SphereGeometry(0.22,6,5),0x5a3a1c,0.25,-0.2,0.2,crown);
-  palms.push({crown,ph:Math.random()*6});
-  obstacles.push({x,z,r:0.7});
+  palms.push({crown,ph:Math.random()*6});obstacles.push({x,z,r:0.7});
+}
+const free=(x,z)=>!(z>24&&Math.abs(x)<10)&&!candidates.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<3)&&Math.hypot(x+24,z+10)>10&&Math.hypot(x,z+34)>7&&Math.hypot(x,z+30)>3;
+for(let i=0;i<54;i++){
+  let x,z;
+  if(i<14){const a=Math.random()*6.28,r=Math.random()*9;x=20+Math.cos(a)*r;z=-20+Math.sin(a)*r}
+  else{const a=Math.random()*6.28,r=10+Math.random()*27;x=Math.cos(a)*r;z=Math.sin(a)*r}
+  if(free(x,z))addPalm(x,z);
 }
 for(let i=0;i<8;i++){
   const a=Math.random()*6.28,r=14+Math.random()*22,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(z>24&&Math.abs(x)<10)continue;
-  if(spots.some(([sx,sz])=>Math.hypot(x-sx,z-sz)<3))continue;
+  if(!free(x,z))continue;
   const s=0.6+Math.random()*0.7;
-  const m=mesh(new THREE.DodecahedronGeometry(s,0),0x8a8f94,x,s*0.5,z);m.rotation.y=Math.random()*3;
+  mesh(new THREE.DodecahedronGeometry(s,0),0x8a8f94,x,s*0.5,z).rotation.y=Math.random()*3;
   obstacles.push({x,z,r:s});
 }
-const chests=spots.map(([x,z])=>{
-  const g=grp(x,0,z);
-  mesh(B(1.6,0.9,1),0x8a5a22,0,0.45,0,g);
-  mesh(B(1.7,0.15,1.1),0x5b3a14,0,0.2,0,g);
-  const pivot=grp(0,0.9,-0.5,g);
-  mesh(B(1.7,0.35,1.1),0xf2c14e,0,0.17,0.5,pivot);
+
+/* Forzieri: s piccolo, m medio, g grande, a amuleto, r Tesoro Maledetto */
+const TYPES={
+  s:{n:'dorato (poco bottino, poca maledizione)',c:0xf2c14e,min:10,max:20,cu:6},
+  m:{n:'arancione (bottino medio, rischio medio)',c:0xff8a3d,min:25,max:40,cu:12},
+  g:{n:'viola (molto bottino, molto rischio)',c:0xb04fe0,min:55,max:80,cu:22},
+  a:{n:'azzurro raro (calma la maledizione)',c:0x6fe8ff,min:5,max:10,cu:-25},
+  r:{n:'rosso: il Tesoro Maledetto',c:0xff2a55,min:100,max:100,cu:35}
+};
+function makeChest(big){
+  const g=grp(0,0,0);
+  const fb=grp(0,0,0,g);
+  mesh(B(1.6,0.9,1),0x8a5a22,0,0.45,0,fb);
+  mesh(B(1.7,0.15,1.1),0x5b3a14,0,0.2,0,fb);
+  const pivot=grp(0,0.9,-0.5,fb);
+  const lid=mesh(B(1.7,0.35,1.1),0xf2c14e,0,0.17,0.5,pivot);
   const star=new THREE.Mesh(new THREE.OctahedronGeometry(0.3),new THREE.MeshBasicMaterial({color:0xffe066}));
   star.position.y=2.4;g.add(star);
-  obstacles.push({x,z,r:1.1});
-  return {g,pivot,star,open:false};
-});
+  if(big)g.scale.setScalar(1.5);
+  const obs={x:0,z:0,r:big?1.6:1.1};obstacles.push(obs);
+  return {g,fb,pivot,lid,star,obs,open:false,type:'s',iron:[],model:null,mixer:null,acts:null};
+}
+const chests=[];for(let i=0;i<9;i++)chests.push(makeChest(false));
+const relic=makeChest(true);
+function place(c,type,x,z){
+  c.type=type;closeChest(c);c.g.position.set(x,0,z);c.g.rotation.y=Math.atan2(-x,-z);c.obs.x=x;c.obs.z=z;
+  c.lid.material.color.set(TYPES[type].c);c.star.material.color.set(TYPES[type].c);
+  tint(c);
+}
+function closeChest(c){c.open=false;if(c.mixer)c.mixer.stopAllAction()}
+function tint(c){const col=TYPES[c.type].c;c.iron.forEach(m=>{m.color.set(col);m.emissive.set(col);m.emissiveIntensity=0.25})}
+function playOpen(c){if(c.acts)c.acts.forEach(a=>a.reset().play())}
+let chestGLTF=null;
+function attachModel(c){
+  const m=chestGLTF.scene.clone(true);
+  m.scale.setScalar(0.9);
+  m.traverse(o=>{if(o.isMesh){
+    o.castShadow=o.receiveShadow=true;o.material=o.material.clone();
+    if(o.material.name==='Ferro'){o.material.metalness=0.4;o.material.roughness=0.5;c.iron.push(o.material)}
+  }});
+  c.fb.visible=false;c.g.add(m);c.model=m;
+  c.mixer=new THREE.AnimationMixer(m);
+  c.acts=chestGLTF.animations.map(a=>{const x=c.mixer.clipAction(a);x.setLoop(THREE.LoopOnce);x.clampWhenFinished=true;return x});
+  tint(c);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function randomize(){
+  const sp=shuffle(candidates.slice()),ty=shuffle(['s','s','s','m','m','m','g','g','a']);
+  chests.forEach((c,i)=>place(c,ty[i],sp[i][0],sp[i][1]));
+}
+place(relic,'r',0,-30);
+if(THREE.GLTFLoader)new THREE.GLTFLoader().load('tesoro.glb',gltf=>{
+  const sand=gltf.scene.getObjectByName('Sabbia');if(sand)sand.removeFromParent();
+  chestGLTF=gltf;[...chests,relic].forEach(attachModel);
+},undefined,()=>{});
 
 /* Barca e giocatore */
 const boat=grp(0,0,37);
@@ -168,7 +269,6 @@ const limb=(x,y,len,col)=>{const p=grp(x,y,0,player);mesh(B(0.28,len,0.3),col,0,
 const legL=limb(-0.25,0.6,0.6,0x23395d),legR=limb(0.25,0.6,0.6,0x23395d);
 const armL=limb(-0.62,1.65,0.9,0xf0c39a),armR=limb(0.62,1.65,0.9,0xf0c39a);
 
-/* Particelle di monete */
 const parts=[];
 function burst(x,y,z,n){
   for(let i=0;i<n;i++){
@@ -178,63 +278,92 @@ function burst(x,y,z,n){
 }
 
 /* Stato di gioco */
-let coins,saved,opened,heading,won,sailT,shake=0,snap=true,paused=true;
-let camAngle=0.45,prevKey=null,t=0;
+let coins,saved,opened,chain,curse,curseV,prevStage,relicHeld,relicFound,heading,won,sailT,shake=0,snap=true,paused=true;
+let camAngle=0.45,prevKey=null,t=0,hb=0,wh=3,st=0;
 const keys={};
-const risk=()=>Math.min(50,17+opened*3);
+const mult=()=>1+0.25*Math.max(0,chain-1);
+const stage=()=>curse<30?0:curse<55?1:curse<80?2:3;
+const STAGE_MSG=['','Un brivido ti corre lungo la schiena…','Sussurri nella nebbia: qualcosa non va.','Il cuore ti batte forte… è quasi troppo tardi!'];
 function hud(){
-  $('stats').textContent=`🪙 Con te: ${coins}\n⛵ Sulla barca: ${saved}/100\n⚠️ Rischio: ${risk()}%`;
-  const o=[[opened>=3,`Apri 3 forzieri (${Math.min(opened,3)}/3)`],[saved>0,'Metti in salvo le prime monete'],[saved>=100,`Porta 100 monete alla barca (${Math.min(saved,100)}/100)`]];
+  $('stats').textContent=`🪙 Con te: ${coins}\n⛵ Al sicuro: ${saved}\n🔥 Serie: ${chain} (×${mult()})`;
+  const o=[[opened>=3,`Apri 3 forzieri (${Math.min(opened,3)}/3)`],[saved>0,'Metti in salvo le prime monete'],[relicFound,'Trova il Tesoro Maledetto (grotta a nord)'],[won,'Portalo alla barca']];
   $('list').innerHTML=o.map(([d,s])=>`<li class="${d?'done':''}">${d?'✔':'☐'} ${s}</li>`).join('');
 }
 function say(s){const m=$('msg');m.textContent=s;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
-function refill(){chests.forEach(c=>c.open=false)}
 function home(){player.position.set(0,0,30);heading=Math.PI;snap=true}
 function reset(){
-  coins=saved=opened=0;won=false;sailT=0;prevKey=null;
-  boat.position.set(0,0,37);
-  $('win').hidden=true;refill();home();hud();
+  coins=saved=opened=chain=0;curse=curseV=0;prevStage=0;relicHeld=relicFound=won=false;sailT=0;prevKey=null;
+  boat.position.set(0,0,37);randomize();closeChest(relic);
+  $('win').hidden=true;home();hud();
   say(touch?'Trascina il dito sulla scena per guardarti intorno.':'Clicca sulla scena per usare il mouse.');
 }
-const nearChest=()=>chests.find(c=>!c.open&&c.g.position.distanceTo(player.position)<3);
-
+const nearChest=()=>[...chests,relic].find(c=>!c.open&&c.g.position.distanceTo(player.position)<3.2);
+function flash(){
+  $('flash').style.transition='none';$('flash').style.opacity=0.55;
+  requestAnimationFrame(()=>{$('flash').style.transition='opacity .8s';$('flash').style.opacity=0});
+}
+function overwhelm(){
+  say(`💀 La maledizione ti travolge! Perdi ${coins} monete${relicHeld?' e il Tesoro Maledetto':''}.`);
+  if(relicHeld){relicHeld=false;closeChest(relic)}
+  coins=0;chain=0;curse=25;prevStage=0;home();shake=0.8;flash();sCurse();
+}
 function openChest(){
   if(won||paused)return;
   const c=nearChest();
   if(!c)return say('Avvicinati a un forziere chiuso.');
-  const cursed=Math.random()*100<risk();
-  opened++;c.open=true;
-  if(cursed){
-    say(`💀 Maledizione! Perdi ${coins} monete e torni alla barca.`);
-    coins=0;home();shake=0.8;
-    $('flash').style.transition='none';$('flash').style.opacity=0.55;
-    requestAnimationFrame(()=>{$('flash').style.transition='opacity .8s';$('flash').style.opacity=0});
+  const T=TYPES[c.type];
+  c.open=true;opened++;sOpen();playOpen(c);
+  let msg;
+  if(c.type==='a'){
+    curse=Math.max(0,curse+T.cu);coins+=5+Math.floor(Math.random()*6);
+    msg='Un amuleto! La maledizione si attenua.';sCoin();
   }else{
-    const gain=10+Math.floor(Math.random()*4)*5;
-    coins+=gain;say(`Trovate ${gain} monete! Continui o torni alla barca?`);
-    burst(c.g.position.x,1.4,c.g.position.z,12);
+    chain++;
+    const gain=c.type==='r'?100:Math.round((T.min+Math.random()*(T.max-T.min))*mult()/5)*5;
+    coins+=gain;curse+=T.cu*(0.8+Math.random()*0.4);
+    if(c.type==='r'){relicHeld=relicFound=true;msg='Hai il Tesoro Maledetto! Portalo alla barca!'}
+    else msg=`+${gain} monete (×${mult()}). Continui o torni alla barca?`;
+    sCoin();burst(c.g.position.x,1.4,c.g.position.z,12);
   }
-  if(chests.every(c=>c.open))setTimeout(refill,1500);
+  if(curse>=100)overwhelm();
+  else{
+    const s=stage();
+    if(s>prevStage)msg+=' — '+STAGE_MSG[s];
+    prevStage=s;say(msg);
+  }
+  if(chests.every(c=>c.open))setTimeout(randomize,1500);
   hud();
 }
 
-/* Tutorial */
+/* Tutorial, pausa, info */
 const steps=()=>[
-  ['Benvenuto sull’isola!',touch?'Muoviti con le frecce a schermo e trascina il dito sulla scena per guardarti intorno.':'Muoviti con W A S D o le frecce. Clicca sulla scena e muovi il mouse per guardarti intorno (Esc per liberarlo).'],
-  ['I forzieri',`Avvicinati a un forziere con la stella dorata e ${touch?'tocca Apri':'premi E'}. Dentro ci sono monete, ma ogni tesoro aperto rende la maledizione più probabile.`],
-  ['La barca','Con la maledizione perdi le monete che hai con te e torni al punto di partenza. Portale alla barca per metterle in salvo: te ne servono 100 per vincere.']
+  ['Benvenuto sull’isola!',touch?'Muoviti con le frecce a schermo e trascina il dito sulla scena per guardarti intorno.':'Muoviti con W A S D o le frecce. Clicca sulla scena e muovi il mouse per guardarti intorno. Esc apre la pausa.'],
+  ['I forzieri',`Avvicinati a un forziere e ${touch?'tocca Apri':'premi E'}. Il colore dice cosa contiene: dorato poco, arancione medio, viola tanto ma pericoloso, azzurro raro (calma la maledizione).`],
+  ['La maledizione','Ogni tesoro alimenta una maledizione nascosta, senza numeri: nebbia, buio, battito e sussurri ti avvisano. Se ti travolge, perdi quello che porti con te.'],
+  ['La barca','Alla barca metti in salvo il bottino e la maledizione si azzera. Più forzieri apri di fila, più il bottino vale. Cerca il Tesoro Maledetto nella grotta a nord e portalo alla barca per vincere.']
 ];
 let ts=0;
-function tutShow(){const [a,b]=steps()[ts];$('tt').textContent=a;$('tp').textContent=b;$('tn').textContent=ts===2?'Gioca':'Avanti';$('tut').hidden=false;paused=true}
+function tutShow(){const [a,b]=steps()[ts];$('tt').textContent=a;$('tp').textContent=b;$('tn').textContent=ts===steps().length-1?'Gioca':'Avanti';$('tut').hidden=false;paused=true}
 function tutEnd(){$('tut').hidden=true;paused=false}
 function tutStart(){ts=0;tutShow()}
-$('tn').onclick=()=>{ts<2?(ts++,tutShow()):tutEnd()};
+$('tn').onclick=()=>{ts<steps().length-1?(ts++,tutShow()):tutEnd()};
 $('ts').onclick=tutEnd;
+function openPause(){if(won||!$('tut').hidden)return;$('pause').hidden=false;paused=true;document.exitPointerLock&&document.exitPointerLock()}
+function closePause(){$('pause').hidden=true;paused=false}
+$('menu').onclick=openPause;
+$('pr').onclick=closePause;
+$('pm').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:0.5;$('pm').textContent='Suoni: '+(muted?'no':'sì')};
+$('pi').onclick=()=>{$('pause').hidden=true;$('panel').hidden=false};
+$('pn').onclick=()=>{closePause();reset()};
+$('close').onclick=()=>{$('panel').hidden=true;$('pause').hidden=false};
+$('again2').onclick=()=>{$('panel').hidden=true;tutStart()};
+$('again').onclick=reset;
 
 const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'strafeL',KeyD:'strafeR'};
 addEventListener('keydown',e=>{
   if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}
   if(e.code==='KeyE'&&!e.repeat)openChest();
+  if(e.code==='Escape'&&!document.pointerLockElement){$('pause').hidden?openPause():closePause()}
 });
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -251,8 +380,13 @@ function look(dx,dy){
   heading-=dx*0.0025;
   camAngle=Math.max(0.05,Math.min(1.2,camAngle+dy*0.0025));
 }
+let wasLocked=false;
 canvas.addEventListener('click',()=>{
   if(!won&&!paused&&!touch&&canvas.requestPointerLock)canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===canvas)wasLocked=true;
+  else if(wasLocked){wasLocked=false;openPause()}
 });
 document.addEventListener('mousemove',e=>{
   if(document.pointerLockElement===canvas)look(e.movementX,e.movementY);
@@ -264,12 +398,7 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerup',()=>drag=null);
 canvas.addEventListener('pointercancel',()=>drag=null);
-
 $('act').onclick=openChest;
-$('info').onclick=()=>{document.exitPointerLock&&document.exitPointerLock();$('panel').hidden=false};
-$('close').onclick=()=>$('panel').hidden=true;
-$('again2').onclick=()=>{$('panel').hidden=true;tutStart()};
-$('again').onclick=reset;
 
 const clock=new THREE.Clock();
 const camTarget=new THREE.Vector3();
@@ -278,6 +407,8 @@ function loop(){
   const dt=Math.min(clock.getDelta(),0.05);
   t+=dt;
   let moving=false;
+  curseV+=(curse-curseV)*Math.min(1,dt*1.5);
+  const k=curseV/100;
   if(!won&&!paused){
     heading+=((keys.left?1:0)-(keys.right?1:0))*2.2*dt;
     const fwd=((keys.up?1:0)-(keys.down?1:0))*9*dt;
@@ -293,25 +424,37 @@ function loop(){
     const d=Math.hypot(player.position.x,player.position.z);
     if(d>38){player.position.x*=38/d;player.position.z*=38/d}
     const bd=player.position.distanceTo(boat.position);
-    if(coins&&bd<8){
-      saved+=coins;coins=0;hud();say('Monete al sicuro sulla barca!');
-      burst(boat.position.x,2,boat.position.z,14);
-      if(saved>=100){won=true;sailT=0;burst(player.position.x,2,player.position.z,30);document.exitPointerLock&&document.exitPointerLock()}
+    if((coins||relicHeld)&&bd<8){
+      const had=coins;saved+=coins;coins=0;chain=0;curse=0;prevStage=0;
+      sDeposit();burst(boat.position.x,2,boat.position.z,14);
+      if(relicHeld){won=true;sailT=0;$('fin').textContent=saved;burst(player.position.x,2,player.position.z,30)}
+      else say(`Bottino al sicuro: +${had}! La maledizione si dissolve.`);
+      hud();
     }
-    let key=null;
-    if(nearChest())key='chest';
-    else if(coins&&bd<16)key='boat';
-    if(key&&key!==prevKey)say(key==='chest'?`Premi ${touch?'Apri':'E'} per aprire il forziere`:'Vai alla barca per mettere al sicuro le monete');
+    const nc=nearChest();
+    const key=nc?'c'+(nc===relic?'r':chests.indexOf(nc)):((coins||relicHeld)&&bd<16?'boat':null);
+    if(key&&key!==prevKey)say(nc?`Forziere ${TYPES[nc.type].n}. ${touch?'Tocca Apri':'Premi E'}`:'Vai alla barca per mettere al sicuro il bottino');
     prevKey=key;
-    $('act').classList.toggle('ready',key==='chest');
+    $('act').classList.toggle('ready',!!nc);
+    /* Segnali della maledizione */
+    if(moving){st-=dt;if(st<=0){sStep();st=0.32}}
+    if(k>0.25){hb-=dt;if(hb<=0){sBeat();setTimeout(sBeat,180);hb=1.4-0.9*k}}
+    if(k>0.55){wh-=dt;if(wh<=0){sWhisper();wh=1.5+Math.random()*3*(1-k)}}
   }else if(won){
     sailT+=dt;
     boat.position.z+=5*dt;
-    if(sailT>2.5&&$('win').hidden)$('win').hidden=false;
+    if(sailT>2.5&&$('win').hidden){$('win').hidden=false;document.exitPointerLock&&document.exitPointerLock()}
   }
+  /* Atmosfera legata alla maledizione */
+  scene.background.copy(dayBg).lerp(darkBg,k);scene.fog.color.copy(scene.background);
+  scene.fog.near=45-38*k;scene.fog.far=120-70*k;
+  hemi.intensity=0.85-0.5*k;sun.intensity=0.7-0.45*k;
+  $('vig').style.opacity=Math.min(1,k*1.1);
+  cam.fov=65+(k>0.3?Math.sin(t*1.7)*7*k:0);cam.updateProjectionMatrix();
+  if(AC&&d1){d1.frequency.setTargetAtTime(110-35*k,AC.currentTime,0.3);d2.frequency.setTargetAtTime(110*(1.5-0.09*k),AC.currentTime,0.3)}
   /* Animazioni */
-  chests.forEach((c,i)=>{
-    c.pivot.rotation.x+=((c.open?-1.2:0)-c.pivot.rotation.x)*Math.min(1,dt*8);
+  [...chests,relic].forEach((c,i)=>{
+    if(c.mixer)c.mixer.update(dt);else c.pivot.rotation.x+=((c.open?-1.2:0)-c.pivot.rotation.x)*Math.min(1,dt*8);
     c.star.visible=!c.open;c.star.rotation.y=t*2;c.star.position.y=2.4+Math.sin(t*3+i)*0.2;
   });
   palms.forEach(p=>{p.crown.rotation.z=Math.sin(t*1.2+p.ph)*0.05;p.crown.rotation.x=Math.cos(t+p.ph)*0.03});
@@ -332,12 +475,12 @@ function loop(){
     p.m.rotation.x+=dt*8;p.m.scale.setScalar(Math.max(0.01,p.life/1.2));
     if(p.life<=0){scene.remove(p.m);parts.splice(i,1)}
   }
-  /* Camera morbida con scossa */
   const h=9*Math.cos(camAngle);
   camTarget.set(player.position.x-Math.sin(heading)*h,2+9*Math.sin(camAngle),player.position.z-Math.cos(heading)*h);
   if(snap){cam.position.copy(camTarget);snap=false}else cam.position.lerp(camTarget,Math.min(1,dt*10));
   shake=Math.max(0,shake-dt);
-  cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;
+  const sh=shake+(k>0.6?(k-0.6)*0.3:0);
+  cam.position.x+=(Math.random()-.5)*sh;cam.position.y+=(Math.random()-.5)*sh;
   cam.lookAt(player.position.x,2,player.position.z);
   ren.render(scene,cam);
 }
